@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ansible-pyhost"
-version = "0.2.0"
+version = "0.2.1"
 description = "Run Ansible modules from Python: typed host objects, in-process execution, structured dict results. No playbooks, no ansible-runner."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -34,7 +34,7 @@ classifiers = [
     "Topic :: System :: Systems Administration",
 ]
 dependencies = [
-    "ansible-core>=2.16,<2.22",
+    "ansible-core>=2.16",
 ]
 
 [project.optional-dependencies]

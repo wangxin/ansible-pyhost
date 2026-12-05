@@ -53,6 +53,19 @@ except PackageNotFoundError:
 logger = logging.getLogger("ansible_pyhost")
 
 
+def _ansible_version_at_least(major: int, minor: int) -> bool:
+    """Return True when the running ansible-core version is at least major.minor.
+
+    Uses an integer tuple instead of string comparison so future versions such
+    as ``2.100`` compare correctly.
+    """
+    parts = ansible.__version__.split(".")
+    try:
+        return (int(parts[0]), int(parts[1])) >= (major, minor)
+    except (IndexError, ValueError):
+        return False
+
+
 def _resolve_log_verbosity() -> int:
     """Return the library log verbosity, honoring the pre-rename env var."""
     value = os.environ.get("ANSIBLE_PYHOST_VERBOSITY")
@@ -104,16 +117,30 @@ class _JsonResultsCallback(CallbackBase):
         self._results: dict[str, list[dict]] = {}
 
     def _get_module_name(self, result):
-        if ansible.__version__ >= "2.19.0":
-            return result.task
-        return result.task_name
+        if _ansible_version_at_least(2, 19):
+            return str(result.task.action)
+        return str(result.task_name)
 
     def _get_task_fields(self, result):
+        if _ansible_version_at_least(2, 19):
+            fields = result.task.dump_attrs()
+        else:
+            fields = result._task_fields
         return {
-            field: result._task_fields[field]
+            field: fields[field]
             for field in self.TASK_FIELDS
-            if field in result._task_fields
+            if field in fields
         }
+
+    def _get_host_name(self, result):
+        if _ansible_version_at_least(2, 19):
+            return str(result.host.get_name())
+        return str(result._host.get_name())
+
+    def _get_result_data(self, result):
+        if _ansible_version_at_least(2, 19):
+            return result.result
+        return result._result
 
     def _log_res(self, hostname, module_name, res):
         if display.verbosity == 0:
@@ -137,14 +164,14 @@ class _JsonResultsCallback(CallbackBase):
         log_func(msg)
 
     def _record(self, result, *, reachable, failed):
-        hostname = str(result._host.get_name())
+        hostname = self._get_host_name(result)
         module_name = self._get_module_name(result)
         self._results.setdefault(hostname, [])
         res = dict(hostname=hostname, reachable=reachable, failed=failed)
         # deepcopy preserves non-serializable values (e.g. Task instances in
         # _task_fields on ansible-core 2.19+); the prior json round-trip lost
         # or crashed on those.
-        res.update(copy.deepcopy(result._result))
+        res.update(copy.deepcopy(self._get_result_data(result)))
         if "invocation" in res and isinstance(res["invocation"], dict):
             res["invocation"]["module_name"] = module_name
         res["_task_fields"] = self._get_task_fields(result)
@@ -319,6 +346,13 @@ class AnsibleHostsBase:
         kwargs: dict | None = None,
         task_directives: dict | None = None
     ) -> dict:
+        """Build an Ansible task dict in the current string-``action`` form.
+
+        Returns e.g. ``{"action": "ansible.builtin.command",
+        "args": {"_raw_params": "uname -a"}}``. The older mapping form
+        (``{"action": {"module": ..., "args": ...}}``) is deprecated by
+        ansible-core and removed in 2.23.
+        """
 
         args = args or []
         kwargs = kwargs or {}
@@ -336,12 +370,12 @@ class AnsibleHostsBase:
         if 'module_ignore_errors' in kwargs:
             _module_ignore_errors = kwargs.pop('module_ignore_errors')
 
-        task_data = {
-            "action": {
-                "module": module_name,
-                "args": kwargs
-            },
-        }
+        # ansible-core 2.23 removes the deprecated mapping form for ``action``.
+        # The string form with a sibling ``args`` mapping is supported on all
+        # versions we target (2.16+).
+        task_data: dict = {"action": module_name}
+        if kwargs:
+            task_data["args"] = kwargs
         # Intentional identity check (not truthy, not ==): only the literal bool
         # True opts in. `==` would wrongly accept 1/1.0 because `1 == True` is
         # True in Python; `is True` rejects every non-bool value.
@@ -436,7 +470,7 @@ class AnsibleHostsBase:
                     #      logging.html#protecting-sensitive-data-with-no-log
                     no_log = task.get('no_log', False)
 
-                    module_name = task['action']['module']
+                    module_name = task['action']
                     log_prefix = f'{caller_file_base}:{caller_line} >> {self.hostnames} =>'
                     if log_verbosity == 1:
                         if no_log:
@@ -447,9 +481,10 @@ class AnsibleHostsBase:
                         if no_log:
                             log_details = '[no_log]'
                         else:
-                            args = task['action'].get('args', {}).get('_raw_params', '').split(' ')
-                            kwargs = {k: v for k, v in task['action'].get('args', {}).items() if k != '_raw_params'}
-                            task_directives = {k: v for k, v in task.items() if k != 'action'}
+                            module_args = task.get('args', {})
+                            args = module_args.get('_raw_params', '').split(' ')
+                            kwargs = {k: v for k, v in module_args.items() if k != '_raw_params'}
+                            task_directives = {k: v for k, v in task.items() if k not in ('action', 'args')}
                             log_details = (
                                 f'{module_name}, args={json.dumps(args, default=str)}, '
                                 f'kwargs={json.dumps(kwargs, default=str)}, '
@@ -481,7 +516,7 @@ class AnsibleHostsBase:
             # then evict it from _callback_plugins before run() so nothing
             # prints to stdout. Our own _JsonResultsCallback is attached as
             # the sole receiver of task events.
-            if ansible.__version__ >= '2.19.0':
+            if _ansible_version_at_least(2, 19):
                 tqm = TaskQueueManager(
                     inventory=self.im,
                     variable_manager=self.vm,

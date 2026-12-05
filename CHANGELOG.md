@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] — 2026-12-05
+
+Compatibility release for newer ansible-core; no public API changes.
+
+### Added
+- Support for `ansible-core` 2.22 and 2.23 (2.23 via an informational CI job
+  against `devel`).
+- CI coverage for Python 3.13 × `ansible-core` 2.22, and an SSH job on
+  Python 3.13.
+- A sample result dict in the README's first example.
+
+### Changed
+- Dependency range is now `ansible-core>=2.16` with no upper bound.
+- `build_task()` returns the string-`action` form
+  (`{"action": "<module>", "args": {...}}`) instead of the deprecated mapping
+  form, which ansible-core removes in 2.23.
+- README tagline and install/compatibility notes updated.
+
+### Fixed
+- `invocation.module_name` is now the module name string on ansible-core 2.19+,
+  where it previously could be a `Task` object.
+
+### Supported
+- Python 3.10, 3.11, 3.12, 3.13
+- ansible-core 2.16+ (tested through 2.22, plus `devel` for 2.23)
+- POSIX systems (Linux, macOS, WSL); not supported on native Windows.
+
 ## [0.2.0] — 2026-12-05
 
 Renamed release. No behavior changes beyond the names listed below.
@@ -106,7 +133,8 @@ Initial alpha release.
 - ansible-core 2.16, 2.17, 2.18, 2.19, 2.20, 2.21
 - POSIX systems (Linux, macOS, WSL); not supported on native Windows.
 
-[Unreleased]: https://github.com/wangxin/ansible-pyhost/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/wangxin/ansible-pyhost/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/wangxin/ansible-pyhost/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/wangxin/ansible-pyhost/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/wangxin/ansible-pyhost/compare/v0.1.0a0...v0.1.0
 [0.1.0a0]: https://github.com/wangxin/ansible-pyhost/releases/tag/v0.1.0a0

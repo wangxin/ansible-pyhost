@@ -5,7 +5,7 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/wangxin/ansible-pyhost/blob/main/LICENSE)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-**Address Ansible hosts as Python objects. Call Ansible modules as methods. Get dicts back.**
+**Ansible hosts become Python objects. Ansible modules become methods. Results come back as plain dicts.**
 
 `ansible-pyhost` runs Ansible modules by calling methods of ordinary Python
 objects that represent Ansible hosts — no playbook, no stdout parsing. Create
@@ -13,7 +13,7 @@ a host object from your existing inventory, then call `host.ping()` for one host
 `hosts.service(name="ssh", state="started")` for a group, and get structured
 dicts back.
 
-> **Status: beta (0.2.0).** Built from a working internal implementation; API is
+> **Status: beta (0.2.1).** Built from a working internal implementation; API is
 > stable in shape but may shift in details before 1.0.
 
 ## What it looks like
@@ -26,7 +26,39 @@ result = host.ping()
 assert result["ping"] == "pong"
 
 result = host.command("uname -a")
-print(result["stdout"])
+print(result)
+```
+
+`print(result)` shows the module's own keys plus the library's host and failure
+metadata. A trimmed result looks like this (timing keys `start`, `end`, and
+`delta` vary per run and are omitted here):
+
+```python
+{
+    "hostname": "localhost",
+    "reachable": True,
+    "failed": False,
+    "changed": True,
+    "msg": "",
+    "rc": 0,
+    "stdout": "Linux host 6.8.0-generic #1 SMP ... x86_64 GNU/Linux",
+    "stderr": "",
+    "cmd": ["uname", "-a"],
+    "stdout_lines": ["Linux host 6.8.0-generic #1 SMP ... x86_64 GNU/Linux"],
+    "stderr_lines": [],
+    "_task_fields": {
+        "action": "command",
+        "become": None,
+        "become_method": "sudo",
+        "become_user": None,
+        "connection": "ansible.builtin.local",
+        "ignore_errors": False,
+        "ignore_unreachable": False,
+        "register": None,
+        "retries": None,
+        "timeout": 0,
+    },
+}
 ```
 
 That runs in-process on the current machine: no inventory, no SSH, no setup.
@@ -70,9 +102,10 @@ never change → see [Compatibility](#compatibility).
 pip install ansible-pyhost
 ```
 
-Requires Python 3.10+ and `ansible-core>=2.16,<2.22`. The **control node** (where
-this library and Ansible run) must be POSIX: Linux, macOS, or WSL. It is not
-supported on native Windows. **Managed nodes** can be anything Ansible supports.
+Requires Python 3.10+ and `ansible-core>=2.16`. Note that ansible-core 2.22+
+itself requires Python 3.13+. The **control node** (where this library and
+Ansible run) must be POSIX: Linux, macOS, or WSL. It is not supported on native
+Windows. **Managed nodes** can be anything Ansible supports.
 
 ## Quickstart
 
@@ -165,7 +198,7 @@ Every result is a plain dict:
 | `hostname` | host the result belongs to |
 | `reachable` | `False` if Ansible could not connect |
 | `failed` | `True` if the task failed on this host |
-| `_task_fields` | resolved task attributes (`action`, `become`, `ignore_errors`, ...). Informational; underscore-prefixed and not a stable API |
+| `_task_fields` | resolved task attributes (`action`, `become`, `ignore_errors`, ...); `action` is the module name string. Informational; underscore-prefixed and not a stable API |
 | `invocation` | module invocation details; `invocation.module_name` is added by the library |
 | *module keys* | everything the module returned (`ping`, `stdout`, `changed`, `rc`, ...) |
 
@@ -242,8 +275,10 @@ instances concurrently in threads races on that global state. For parallelism:
 (`TaskQueueManager`, `InventoryManager`, `VariableManager`, `Play`,
 `DataLoader`). Those are not officially stable across `ansible-core` releases,
 so occasional updates are expected when `ansible-core` changes them. The
-supported range is declared in [`pyproject.toml`](pyproject.toml) and tested in
-CI across Python 3.10–3.13 × `ansible-core` 2.16–2.21.
+supported range is `ansible-core>=2.16` with no upper bound, and is tested in CI
+across Python 3.10–3.13 × `ansible-core` 2.16–2.22, plus an informational job
+against `ansible-core` `devel` (2.23). Tasks use the current string `action`
+form, which replaced the mapping form removed in `ansible-core` 2.23.
 
 ## Development
 

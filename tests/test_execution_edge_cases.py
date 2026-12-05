@@ -172,7 +172,21 @@ def test_build_task_module_ignore_errors_true_sets_ignore_errors():
     )
     assert task.get("ignore_errors") is True
     # The legacy kwarg must be stripped from the module args.
-    assert "module_ignore_errors" not in task["action"]["args"]
+    assert "module_ignore_errors" not in task["args"]
+
+
+def test_build_task_uses_string_action_and_omits_empty_args():
+    task = AnsibleHostsBase.build_task("ansible.builtin.ping")
+    assert task == {"action": "ansible.builtin.ping"}
+
+
+def test_build_task_puts_module_args_at_top_level():
+    task = AnsibleHostsBase.build_task(
+        "ansible.builtin.command",
+        args=["uname", "-a"],
+    )
+    assert task["action"] == "ansible.builtin.command"
+    assert task["args"] == {"_raw_params": "uname -a"}
 
 
 def test_build_task_module_ignore_errors_non_bool_is_ignored():

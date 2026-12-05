@@ -40,6 +40,11 @@ def test_ping_returns_pong(host):
     assert result.get("failed") in (False, None)
 
 
+def test_result_task_fields_use_string_action(host):
+    result = host.run_module("ansible.builtin.ping")
+    assert result["_task_fields"]["action"] == "ansible.builtin.ping"
+
+
 def test_command_module_returns_stdout(host):
     result = host.run_module(
         "ansible.builtin.command",
