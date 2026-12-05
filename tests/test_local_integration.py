@@ -15,7 +15,7 @@ import json
 
 import pytest
 
-from ansible_host import (
+from ansible_pyhost import (
     AnsibleHost,
     AnsibleHosts,
     AnsibleLocalhost,
@@ -43,11 +43,11 @@ def test_ping_returns_pong(host):
 def test_command_module_returns_stdout(host):
     result = host.run_module(
         "ansible.builtin.command",
-        args=["echo hello-from-ansible-host"],
+        args=["echo hello-from-pyhost"],
     )
     assert isinstance(result, dict)
     assert result.get("rc") == 0
-    assert "hello-from-ansible-host" in result.get("stdout", "")
+    assert "hello-from-pyhost" in result.get("stdout", "")
 
 
 def test_failing_command_raises(host):
@@ -168,7 +168,7 @@ def test_run_loaded_modules_clears_queue(host):
 
 def test_unsupported_module_raises(host):
     """Asking for a nonexistent module should raise UnsupportedAnsibleModule."""
-    from ansible_host import UnsupportedAnsibleModule
+    from ansible_pyhost import UnsupportedAnsibleModule
 
     with pytest.raises(UnsupportedAnsibleModule):
         host.run_module("ansible.builtin.this_module_does_not_exist_xyz")
@@ -176,7 +176,7 @@ def test_unsupported_module_raises(host):
 
 def test_unsupported_module_via_dynamic_dispatch_raises(host):
     """Same coverage but via the __getattr__ entry point."""
-    from ansible_host import UnsupportedAnsibleModule
+    from ansible_pyhost import UnsupportedAnsibleModule
 
     with pytest.raises(UnsupportedAnsibleModule):
         host.this_module_does_not_exist_xyz()
@@ -373,7 +373,7 @@ def test_hosts_getitem_bad_keys_raise(multi_host_inventory):
         hosts[1.5]  # type: ignore[index]
 
 
-def test_hosts_iteration_yields_one_ansible_host_per_member(multi_host_inventory):
+def test_hosts_iteration_yields_one_host_entry_per_member(multi_host_inventory):
     hosts = AnsibleHosts(inventory=multi_host_inventory, pattern="all")
     seen = list(hosts)
     assert len(seen) == 4

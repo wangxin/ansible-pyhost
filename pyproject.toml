@@ -3,9 +3,9 @@ requires = ["hatchling>=1.18"]
 build-backend = "hatchling.build"
 
 [project]
-name = "ansible-host"
-version = "0.1.0"
-description = "A thin Python wrapper over Ansible's executor: typed AnsibleHost / AnsibleHosts classes that let you run Ansible modules from Python without pytest-ansible or ansible-runner."
+name = "ansible-pyhost"
+version = "0.2.0"
+description = "Run Ansible modules from Python: typed host objects, in-process execution, structured dict results. No playbooks, no ansible-runner."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
@@ -44,17 +44,17 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/wangxin/ansible-host"
-Source = "https://github.com/wangxin/ansible-host"
-Issues = "https://github.com/wangxin/ansible-host/issues"
-Changelog = "https://github.com/wangxin/ansible-host/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/wangxin/ansible-pyhost"
+Source = "https://github.com/wangxin/ansible-pyhost"
+Issues = "https://github.com/wangxin/ansible-pyhost/issues"
+Changelog = "https://github.com/wangxin/ansible-pyhost/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/ansible_host"]
+packages = ["src/ansible_pyhost"]
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "src/ansible_host",
+    "src/ansible_pyhost",
     "tests",
     "README.md",
     "CHANGELOG.md",

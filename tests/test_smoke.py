@@ -3,7 +3,7 @@ from __future__ import annotations
 
 
 def test_public_api_importable():
-    from ansible_host import (
+    from ansible_pyhost import (
         AnsibleHost,
         AnsibleHosts,
         AnsibleHostsBase,
@@ -17,16 +17,16 @@ def test_public_api_importable():
 
 
 def test_version_present():
-    import ansible_host
+    import ansible_pyhost
 
-    assert isinstance(ansible_host.__version__, str)
-    assert ansible_host.__version__
+    assert isinstance(ansible_pyhost.__version__, str)
+    assert ansible_pyhost.__version__
     # Must match installed package metadata (i.e., pyproject.toml [project].version),
     # not be the inert fallback. Catches a stale hardcoded version regression.
     from importlib.metadata import version as _pkg_version
 
-    assert ansible_host.__version__ == _pkg_version("ansible-host"), (
-        f"__version__ ({ansible_host.__version__}) does not match installed "
+    assert ansible_pyhost.__version__ == _pkg_version("ansible-pyhost"), (
+        f"__version__ ({ansible_pyhost.__version__}) does not match installed "
         f"metadata ({_pkg_version('ansible-host')})"
     )
 
@@ -38,7 +38,7 @@ def test_dunder_lookup_does_not_dispatch_as_module():
     """
     import copy
 
-    from ansible_host import AnsibleHostsBase
+    from ansible_pyhost import AnsibleHostsBase
 
     # Don't actually instantiate (would parse inventory); use __new__ + a stub.
     inst = AnsibleHostsBase.__new__(AnsibleHostsBase)

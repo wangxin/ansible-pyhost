@@ -13,7 +13,7 @@ from __future__ import annotations
 import pytest
 from ansible.errors import AnsibleError
 
-from ansible_host import (
+from ansible_pyhost import (
     AnsibleHost,
     AnsibleHosts,
     AnsibleHostsBase,
@@ -47,12 +47,12 @@ def test_missing_inventory_file_raises(tmp_path):
         AnsibleHost(inventory=missing, pattern="whatever")
 
 
-def test_ansible_host_zero_match_raises(multi_host_inventory):
+def test_single_host_zero_match_raises(multi_host_inventory):
     with pytest.raises(NoAnsibleHostError):
         AnsibleHost(inventory=multi_host_inventory, pattern="ghost")
 
 
-def test_ansible_host_multiple_match_raises(multi_host_inventory):
+def test_single_host_multiple_match_raises(multi_host_inventory):
     with pytest.raises(MultipleAnsibleHostsError):
         AnsibleHost(inventory=multi_host_inventory, pattern="all")
 

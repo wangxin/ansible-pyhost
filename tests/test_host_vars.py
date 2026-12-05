@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import pytest
 
-from ansible_host import (
+from ansible_pyhost import (
     AnsibleHost,
     AnsibleHosts,
     AnsibleLocalhost,

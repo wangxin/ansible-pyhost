@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-05
+
+Renamed release. No behavior changes beyond the names listed below.
+
+### Changed
+- **Renamed the package:** distribution `ansible-host` → `ansible-pyhost`, import
+  `ansible_host` → `ansible_pyhost`. Class, method, and result shapes are
+  unchanged.
+- Logger renamed from `ansible_host` to `ansible_pyhost`; the verbosity
+  environment variable is now `ANSIBLE_PYHOST_VERBOSITY`.
+- Internal result callback name is now `ansible_pyhost._json_results`.
+
+### Deprecated
+- `ANSIBLE_HOST_VERBOSITY` still works on 0.2.x (with a `DeprecationWarning`)
+  and will be removed in 0.3.
+- `ansible-host` is now a shim: it depends on `ansible-pyhost` and re-exports
+  the old import name. It will not be updated beyond the 0.2 series.
+
+### Fixed
+- README rewritten for accuracy: documents the result contract (`hostname`,
+  `reachable`, `failed`, `_task_fields`), how `forks` is actually configured,
+  and the control-node vs managed-node support split.
+
+### Added
+- `CONTRIBUTING.md` with development setup, testing tiers, and the release
+  process.
+
+### Migration
+```bash
+pip install --upgrade ansible-pyhost
+```
+```python
+from ansible_pyhost import AnsibleHost, AnsibleHosts, AnsibleLocalhost
+```
+Existing `import ansible_host` code keeps working via the 0.2.x shim.
+
 ## [0.1.0] — 2026-06-12
 
 First beta release.
@@ -70,6 +106,7 @@ Initial alpha release.
 - ansible-core 2.16, 2.17, 2.18, 2.19, 2.20, 2.21
 - POSIX systems (Linux, macOS, WSL); not supported on native Windows.
 
-[Unreleased]: https://github.com/wangxin/ansible-host/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/wangxin/ansible-host/compare/v0.1.0a0...v0.1.0
-[0.1.0a0]: https://github.com/wangxin/ansible-host/releases/tag/v0.1.0a0
+[Unreleased]: https://github.com/wangxin/ansible-pyhost/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/wangxin/ansible-pyhost/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/wangxin/ansible-pyhost/compare/v0.1.0a0...v0.1.0
+[0.1.0a0]: https://github.com/wangxin/ansible-pyhost/releases/tag/v0.1.0a0

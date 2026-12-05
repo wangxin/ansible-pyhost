@@ -27,7 +27,7 @@ import socket
 
 import pytest
 
-from ansible_host import AnsibleHost, AnsibleHosts, AnsibleModuleFailed
+from ansible_pyhost import AnsibleHost, AnsibleHosts, AnsibleModuleFailed
 
 pytestmark = pytest.mark.ssh
 

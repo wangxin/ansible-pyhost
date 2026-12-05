@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ansible-host"
+version = "0.2.0"
+description = "Deprecated alias for ansible-pyhost. Install `ansible-pyhost` instead."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Xin Wang", email = "wangxin.wang@gmail.com" },
+]
+keywords = [
+    "ansible",
+    "automation",
+    "network-automation",
+    "testing",
+    "infrastructure",
+]
+classifiers = [
+    "Development Status :: 7 - Inactive",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Testing",
+    "Topic :: System :: Systems Administration",
+]
+dependencies = [
+    "ansible-pyhost>=0.2,<0.3",
+]
+
+[project.urls]
+Homepage = "https://github.com/wangxin/ansible-pyhost"
+Source = "https://github.com/wangxin/ansible-pyhost"
+Issues = "https://github.com/wangxin/ansible-pyhost/issues"
+Changelog = "https://github.com/wangxin/ansible-pyhost/blob/main/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ansible_host"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "ansible_host",
+    "README.md",
+    "LICENSE",
+    "pyproject.toml",
+]

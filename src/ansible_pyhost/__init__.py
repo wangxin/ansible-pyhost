@@ -1,13 +1,12 @@
-"""ansible-host: a thin Python wrapper over Ansible's executor.
+"""ansible-pyhost: run Ansible modules from Python.
 
 Exposes typed ``AnsibleHost`` / ``AnsibleHosts`` / ``AnsibleLocalhost`` classes that
-let you run Ansible modules from Python without going through ``pytest-ansible`` or
-``ansible-runner``. Use it when you want structured results, real forking, batch
-execution, and a Python-native API over Ansible's ``TaskQueueManager``.
+let you call Ansible modules as methods on host objects, batch tasks across an
+inventory, and receive structured results as plain dicts.
 
 Public API:
 
-    from ansible_host import AnsibleHost, AnsibleHosts, AnsibleLocalhost
+    from ansible_pyhost import AnsibleHost, AnsibleHosts, AnsibleLocalhost
 
 See the README for usage and compatibility notes.
 """
@@ -19,6 +18,7 @@ import inspect
 import json
 import logging
 import os
+import warnings
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from typing import Any
@@ -42,15 +42,30 @@ display = Display()
 init_plugin_loader()
 
 try:
-    __version__ = _pkg_version("ansible-host")
+    __version__ = _pkg_version("ansible-pyhost")
 except PackageNotFoundError:
     # Source checkout without installed metadata (e.g., running from a tarball
     # without ``pip install -e .``). Falls back to an inert marker.
     __version__ = "0.0.0+unknown"
 
-# Logger for the ansible-host library. Users can configure verbosity by
-# attaching handlers to this logger (logging.getLogger("ansible_host")).
-logger = logging.getLogger("ansible_host")
+# Logger for the ansible-pyhost library. Users can configure verbosity by
+# attaching handlers to this logger (logging.getLogger("ansible_pyhost")).
+logger = logging.getLogger("ansible_pyhost")
+
+
+def _resolve_log_verbosity() -> int:
+    """Return the library log verbosity, honoring the pre-rename env var."""
+    value = os.environ.get("ANSIBLE_PYHOST_VERBOSITY")
+    if value is None:
+        value = os.environ.get("ANSIBLE_HOST_VERBOSITY")
+        if value is not None:
+            warnings.warn(
+                "ANSIBLE_HOST_VERBOSITY is deprecated; "
+                "use ANSIBLE_PYHOST_VERBOSITY instead.",
+                DeprecationWarning,
+                stacklevel=3,
+            )
+    return int(value) if value is not None else 2
 
 
 class _JsonResultsCallback(CallbackBase):
@@ -69,7 +84,7 @@ class _JsonResultsCallback(CallbackBase):
     # Deliberately NOT 'stdout' — Ansible's built-in `null` stdout callback
     # handles terminal output (silently); this collector is purely a result sink.
     CALLBACK_TYPE = "notification"
-    CALLBACK_NAME = "ansible_host._json_results"
+    CALLBACK_NAME = "ansible_pyhost._json_results"
 
     TASK_FIELDS = (
         "action",
@@ -401,7 +416,7 @@ class AnsibleHostsBase:
             # According to the above logic, `verbosity` from `self._run` will overwrite the one from `self.__init__`.
             log_verbosity = _options.pop('verbosity', None)
             if log_verbosity is None:
-                log_verbosity = int(os.environ.get('ANSIBLE_HOST_VERBOSITY', 2))
+                log_verbosity = _resolve_log_verbosity()
 
             # NOTE: ``ansible.context`` holds a process-global CLI context. This call
             # mutates it for the entire process. Two ``AnsibleHosts`` instances running

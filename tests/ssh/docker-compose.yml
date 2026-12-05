@@ -11,7 +11,7 @@ services:
   ssh-target:
     build:
       context: .
-    image: ansible-host-ssh-target
+    image: ansible-pyhost-ssh-target
     ports:
       - "2222:22"
     environment:

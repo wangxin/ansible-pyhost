@@ -6,9 +6,12 @@ name: publish
 # be done once before the first release.
 #
 # Triggers:
-#   - Tag push matching v* (e.g. v0.1.0a0): publishes to real PyPI.
+#   - Tag push matching v* (e.g. v0.2.0): publishes `ansible-pyhost` to PyPI.
 #   - workflow_dispatch with test_pypi=true (default): publishes to TestPyPI
 #     for dry-run validation of the release flow.
+#   - workflow_dispatch with publish_shim=true (and test_pypi=false): publishes
+#     the deprecated `ansible-host` alias package from shim/. Use this once,
+#     after `ansible-pyhost` 0.2.x is on PyPI.
 
 on:
   push:
@@ -20,6 +23,10 @@ on:
         description: "Publish to TestPyPI instead of PyPI"
         type: boolean
         default: true
+      publish_shim:
+        description: "Publish the deprecated ansible-host shim from shim/ to PyPI"
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -62,11 +69,11 @@ jobs:
 
   publish-testpypi:
     needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.test_pypi
+    if: github.event_name == 'workflow_dispatch' && inputs.test_pypi && !inputs.publish_shim
     runs-on: ubuntu-latest
     environment:
       name: testpypi
-      url: https://test.pypi.org/p/ansible-host
+      url: https://test.pypi.org/p/ansible-pyhost
     permissions:
       id-token: write   # OIDC token for Trusted Publishing
     steps:
@@ -84,7 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/ansible-host
+      url: https://pypi.org/p/ansible-pyhost
     permissions:
       id-token: write   # OIDC token for Trusted Publishing
     steps:
@@ -93,3 +100,29 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  # One-off: republish the old distribution name as a thin alias so existing
+  # `import ansible_host` users keep working with a DeprecationWarning.
+  # Requires shim/ to be bumped in lockstep with the main package.
+  publish-shim:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_shim
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/ansible-host
+    permissions:
+      id-token: write   # OIDC token for Trusted Publishing
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: astral-sh/setup-uv@v8.2.0
+
+      - name: Build the deprecated ansible-host shim
+        run: cd shim && uv build
+
+      - name: Verify shim artifacts with twine
+        run: uv run --with twine twine check shim/dist/*
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: shim/dist/

@@ -35,7 +35,9 @@ jobs:
       - name: Install package + dev deps
         run: uv pip install -e ".[dev]"
       - name: Ruff check
-        run: uv run ruff check src tests
+        run: uv run ruff check src tests shim
+      - name: Build the deprecated ansible-host shim
+        run: uv build shim && uv run --with twine twine check shim/dist/*
 
   test:
     runs-on: ubuntu-latest
@@ -72,7 +74,7 @@ jobs:
         run: uv pip install "ansible-core==${{ matrix.ansible-core }}"
       - name: Show resolved versions
         run: |
-          uv run python -c "import sys, ansible, ansible_host; print('python:', sys.version); print('ansible-core:', ansible.__version__); print('ansible-host:', ansible_host.__version__)"
+          uv run python -c "import sys, ansible, ansible_pyhost; print('python:', sys.version); print('ansible-core:', ansible.__version__); print('ansible-pyhost:', ansible_pyhost.__version__)"
       - name: Run tests
         run: uv run pytest -v
 
