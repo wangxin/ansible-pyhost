@@ -109,6 +109,24 @@ Windows. **Managed nodes** can be anything Ansible supports.
 
 ## Quickstart
 
+### Four ways to run a module
+
+Every style drives the same executor and returns the same result shape. Pick one
+by how you want to express the call:
+
+| Style | Example | Returns | Use when |
+| --- | --- | --- | --- |
+| Method call | `host.ping()` | `dict` (single host) / `{host: dict}` (group) | Default. The module name is a valid attribute. |
+| Explicit | `host.run_module("ansible.builtin.ping")` | same as method call | You need the FQCN, the name collides with an attribute, or you prefer an explicit `args=[...]` list. |
+| Context manager | `with host: host.shell(...)` | `list[dict]` / `{host: list[dict]}` | Tasks are known in one lexical block and should run together. |
+| Explicit queue | `host.load_module(...)` then `host.run_loaded_modules()` | same as context manager | Tasks are assembled across functions or conditionals. |
+
+The context manager and the explicit queue are the same deferred batch: tasks
+are queued, then executed once when the batch is closed. A batch that queues
+exactly one task collapses to the single-task shape. See
+[Batch several tasks](#batch-several-tasks) for examples and
+[Style gotchas](#style-gotchas) for the sharp edges.
+
 ### One host from an inventory
 
 Given an inventory file:
@@ -154,7 +172,11 @@ for h in hosts:
 
 ### Any module, as a method
 
+Call the module's short name as a method. Positional arguments become the
+module's free-form input; keyword arguments are module parameters.
+
 ```python
+host.ping()
 host.copy(src="/etc/hosts", dest="/tmp/hosts.bak")
 host.command("rm /tmp/maybe-missing", task_directives={"ignore_errors": True})
 host.shell("echo $TOKEN", task_directives={"no_log": True})
@@ -163,14 +185,25 @@ host.shell("echo $TOKEN", task_directives={"no_log": True})
 Common `task_directives`: `ignore_errors`, `no_log`, `when`, `failed_when`,
 `changed_when`, `become`.
 
-If you prefer to be explicit — or the module name would shadow an attribute —
-call it by name:
+Use `run_module()` when the shorthand does not fit: fully-qualified collection
+names (`community.general.foo`), module names that collide with an existing
+attribute (`host.results`, `host.host_vars`), or an explicit argument list.
 
 ```python
 host.run_module("ansible.builtin.ping")
+host.run_module("community.general.ufw", args=["allow", "ssh"])
 ```
 
-### Batch several tasks into one play
+> Dynamic dispatch reserves `task_directives`, `options`, and `gather_facts` as
+> its own keyword arguments. A module parameter with one of those names must go
+> through `run_module(..., kwargs={...})`.
+
+### Batch several tasks
+
+Both batch styles queue tasks and execute them once, in order, against the
+matched hosts. For two or more tasks, a single host returns `list[dict]` and a
+group returns `{hostname: list[dict]}`. A batch that queues exactly one task
+collapses to the single-task shape instead (`dict` / `{hostname: dict}`).
 
 ```python
 with host:
@@ -178,16 +211,24 @@ with host:
     host.shell("df -h")
     host.shell("free -m")
 results = host.results             # list[dict] for a single host
+
+with hosts:
+    hosts.ping()
+    hosts.shell("uptime")
+results = hosts.results            # {hostname: list[dict]}
 ```
 
 `with host:` is lexically scoped. To assemble a batch across functions, use the
-explicit queue:
+explicit queue, which returns its results directly instead of via `.results`:
 
 ```python
 host.load_module("ansible.builtin.command", args=["uptime"])
 host.load_module("ansible.builtin.command", args=["df -h"])
 results = host.run_loaded_modules()
 ```
+
+Batch mode is deferred: nothing runs until the block exits or
+`run_loaded_modules()` is called.
 
 ### What a result contains
 
@@ -204,10 +245,33 @@ Every result is a plain dict:
 
 Shapes:
 
-|              | single task             | batch (`with` block)                |
-| ------------ | ----------------------- | ----------------------------------- |
-| single host  | `dict`                  | `list[dict]`                        |
-| multi host   | `{hostname: dict}`      | `{hostname: list[dict]}`            |
+|              | single task             | batch (`with` or `load_module`/`run_loaded_modules`) |
+| ------------ | ----------------------- | ---------------------------------------------------- |
+| single host  | `dict`                  | `list[dict]`                                         |
+| multi host   | `{hostname: dict}`      | `{hostname: list[dict]}`                             |
+
+A batch that queues exactly one task collapses to the single-task row, so
+`with host: host.ping()` yields a `dict`, not a `list[dict]`.
+
+### Style gotchas
+
+- **`run_module()` is the escape hatch.** Use it for fully-qualified collection
+  names and for module names that collide with attributes such as `results`,
+  `host_vars`, `options`, or `extra_vars`.
+- **Reserved keyword names.** Dynamic dispatch (`host.<module>(...)`) takes
+  `task_directives`, `options`, and `gather_facts` for itself. Pass module
+  parameters with those names through `run_module(..., kwargs={...})`.
+- **The recorded action preserves the supplied name.** `_task_fields["action"]`
+  is `ping` after `host.ping()` and `ansible.builtin.ping` after
+  `host.run_module("ansible.builtin.ping")`. Ansible resolves both; the field is
+  informational.
+- **Batch mode is deferred.** Inside `with ...:` nothing runs until the block
+  exits. Per-call `gather_facts` is ignored there; set `options` on the host
+  object, or call `run_loaded_modules(options=..., gather_facts=...)`.
+- **Batch cleanup is opinionated.** `__exit__` executes queued tasks even if the
+  body raised, `host.results` clears itself after being read, and
+  `run_loaded_modules()` clears the queue even on failure so tasks are not run
+  twice.
 
 ### Reading variables without running a module
 
@@ -256,6 +320,9 @@ The test suite doubles as documentation:
 - [`tests/test_local_integration.py`](tests/test_local_integration.py) — ping,
   command, shell, batch mode, dynamic dispatch, `no_log`, `forks`, multi-host
   fanout, per-host failure aggregation, container protocol.
+- [`tests/test_invocation_styles.py`](tests/test_invocation_styles.py) — all
+  four invocation styles side by side, single- and multi-host result shapes,
+  and the style-specific gotchas.
 - [`tests/test_host_vars.py`](tests/test_host_vars.py) — host/group/extra
   variables and precedence.
 - [`tests/test_execution_edge_cases.py`](tests/test_execution_edge_cases.py) —
