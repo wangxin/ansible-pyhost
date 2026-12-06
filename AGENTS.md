@@ -188,6 +188,11 @@ Result shape contract (also in README):
 | single host | `dict` | `list[dict]` |
 | multi host | `{hostname: dict}` | `{hostname: list[dict]}` |
 
+A batch that queues exactly one task collapses to the single-task row (see
+architecture point 4): `with host: host.ping()` yields a `dict`, and
+`with hosts: hosts.ping()` yields `{hostname: dict}`. Only batches of two or
+more tasks return the `list[dict]` column.
+
 Every result carries `hostname`, `reachable`, `failed`, the module's own keys,
 and the informational `_task_fields`. Successful results normally also include
 `invocation` (`invocation.module_name` is added by the library); unreachable
@@ -246,8 +251,8 @@ relevant test if behavior genuinely changes.
 11. **Batch mode defers and can mask.** Inside `with host:`, `run_module` /
     dynamic dispatch only queue tasks and return `None`; `options` and
     `gather_facts` are ignored. `__exit__` runs the queue even if the body
-    raised, and an empty block raises `NoTasksError`. `results` clears itself
-    after being read.
+    raised, and an empty block raises `NoTasksError`. A one-task batch collapses
+    to the single-task shape. `results` clears itself after being read.
 12. **Python 3.10 compatibility.** Do not use 3.11+ only syntax or stdlib APIs
     (`typing.Self`, `ExceptionGroup`, `tomllib`, `asyncio.TaskGroup`, ...).
 13. **Two independent verbosity systems.** The library logger is
