@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `tests/test_invocation_styles.py`, pinning all four ways to run a module
+  (method call, `run_module`, `with` block, `load_module` +
+  `run_loaded_modules`), including multi-host result shapes and the
+  style-specific gotchas.
+
+### Changed
+- README now documents the four invocation styles in one place, explains that
+  the context manager and explicit queue are equivalent deferred batches, and
+  lists the style gotchas (reserved keyword names, attribute shadowing,
+  deferred execution, and batch cleanup). No behavior change.
+
 ## [0.2.1] — 2026-12-05
 
 Compatibility release for newer ansible-core; no public API changes.
