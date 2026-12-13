@@ -75,10 +75,18 @@ def _ansible_version_at_least(major: int, minor: int) -> bool:
 
 
 def _resolve_log_verbosity() -> int:
-    """Return the library log verbosity, honoring the pre-rename env var."""
-    value = os.environ.get("ANSIBLE_PYHOST_VERBOSITY")
+    """Return the library log verbosity, honoring the pre-rename env var.
+
+    Raises:
+        ValueError: If the selected environment variable is not an integer.
+            The message names the offending variable so the caller can fix it
+            without digging into the library internals.
+    """
+    var_name = "ANSIBLE_PYHOST_VERBOSITY"
+    value = os.environ.get(var_name)
     if value is None:
-        value = os.environ.get("ANSIBLE_HOST_VERBOSITY")
+        var_name = "ANSIBLE_HOST_VERBOSITY"
+        value = os.environ.get(var_name)
         if value is not None:
             warnings.warn(
                 "ANSIBLE_HOST_VERBOSITY is deprecated; "
@@ -86,7 +94,15 @@ def _resolve_log_verbosity() -> int:
                 DeprecationWarning,
                 stacklevel=3,
             )
-    return int(value) if value is not None else 2
+    if value is None:
+        return 2
+    try:
+        return int(value)
+    except ValueError:
+        raise ValueError(
+            f"Invalid {var_name} value {value!r}: expected an integer "
+            f"(for example 0, 1, or 2)."
+        ) from None
 
 
 class _JsonResultsCallback(CallbackBase):
@@ -492,6 +508,11 @@ class AnsibleHostsBase:
             raise NoTasksError("No tasks provided to execute")
 
         tqm = None
+        # Bind before the try: the finally block restores this value, and it
+        # must exist even if a statement inside the try raises first (for
+        # example, an invalid ANSIBLE_PYHOST_VERBOSITY). Otherwise the real
+        # exception is replaced by UnboundLocalError.
+        _original_display_verbosity = display.verbosity
         try:
             _options = copy.deepcopy(self.options)
             _options.update(options)
@@ -545,7 +566,6 @@ class AnsibleHostsBase:
             # Set ansible logging level according to 'verbosity' configuration in ansible.cfg
             # or by ANSIBLE_VERBOSITY env var.
             # Ref: https://docs.ansible.com/projects/ansible/latest/reference_appendices/config.html#default-verbosity
-            _original_display_verbosity = display.verbosity
             display.verbosity = C.DEFAULT_VERBOSITY
 
             play = Play().load(

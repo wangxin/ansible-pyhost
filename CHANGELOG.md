@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from group and batch results.
 - Restore Jinja rendering of module arguments and evaluation of string
   conditionals (`when`, `failed_when`, `changed_when`) on `ansible-core` 2.19+.
+- A non-numeric `ANSIBLE_PYHOST_VERBOSITY` (or legacy `ANSIBLE_HOST_VERBOSITY`)
+  now raises a `ValueError` naming the variable instead of an
+  `UnboundLocalError` from `_run`'s `finally` block.
 
 ## [0.2.1] — 2026-12-05
 
