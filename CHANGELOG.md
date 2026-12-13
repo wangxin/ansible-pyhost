@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   deferred execution, and batch cleanup). No behavior change.
 
 ### Fixed
+- Skipped tasks (`when: false`, an empty `loop`, ...) are now recorded by the
+  result collector. Previously a skipped task on a single host raised
+  `KeyError('<hostname>')`, and skipped hosts or tasks silently disappeared
+  from group and batch results.
 - Restore Jinja rendering of module arguments and evaluation of string
   conditionals (`when`, `failed_when`, `changed_when`) on `ansible-core` 2.19+.
 
