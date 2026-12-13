@@ -40,6 +40,20 @@ def test_ping_returns_pong(host):
     assert result.get("failed") in (False, None)
 
 
+def test_ping_writes_nothing_to_stdout(host, capsys):
+    """The result is the only output; Ansible's callback must not print.
+
+    On ansible-core < 2.19 the configured stdout callback lives in
+    ``TaskQueueManager._stdout_callback`` rather than ``_callback_plugins``,
+    so failing to neutralize it leaks Ansible's ``host | SUCCESS => {...}``
+    block to stdout. This is a regression test for that leak.
+    """
+    result = host.run_module("ansible.builtin.ping")
+    captured = capsys.readouterr()
+    assert result.get("ping") == "pong"
+    assert captured.out == ""
+
+
 def test_result_task_fields_use_string_action(host):
     result = host.run_module("ansible.builtin.ping")
     assert result["_task_fields"]["action"] == "ansible.builtin.ping"

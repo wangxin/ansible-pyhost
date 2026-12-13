@@ -580,11 +580,12 @@ class AnsibleHostsBase:
                 variable_manager=self.vm,
                 loader=self.loader
             )
-            # TQM requires a registered stdout callback name to satisfy
-            # load_callbacks(); we pass 'minimal' (one of Ansible's built-ins)
-            # then evict it from _callback_plugins before run() so nothing
-            # prints to stdout. Our own _JsonResultsCallback is attached as
-            # the sole receiver of task events.
+            # TQM requires a stdout callback to satisfy load_callbacks(), but
+            # nothing may print to stdout: our own _JsonResultsCallback is the
+            # sole receiver of task events. On 2.19+ the stdout callback is
+            # loaded into _callback_plugins and evicted below. On older
+            # versions it is kept in _stdout_callback, so hand TQM a no-op
+            # CallbackBase instance instead of a printing built-in name.
             if _ansible_version_at_least(2, 19):
                 tqm = TaskQueueManager(
                     inventory=self.im,
@@ -601,7 +602,7 @@ class AnsibleHostsBase:
                     variable_manager=self.vm,
                     loader=self.loader,
                     passwords={},
-                    stdout_callback='minimal',
+                    stdout_callback=CallbackBase(),
                     run_tree=False,
                     forks=self.options.get("forks")
                 )
