@@ -37,6 +37,19 @@ def _library_records(caplog):
     return [r for r in caplog.records if r.name == LOGGER_NAME]
 
 
+def test_invalid_env_verbosity_raises_value_error_naming_variable(host, monkeypatch):
+    """A non-numeric ANSIBLE_PYHOST_VERBOSITY must surface a ValueError that
+    names the variable, not an UnboundLocalError from the display.verbosity
+    restore in ``_run``'s finally block.
+    """
+    monkeypatch.setenv(ENV_VAR, "abc")
+
+    with pytest.raises(ValueError, match=ENV_VAR) as excinfo:
+        host.run_module("ansible.builtin.ping")
+
+    assert "abc" in str(excinfo.value)
+
+
 def test_display_verbosity_is_restored_after_run(host):
     """``_run`` mutates ``display.verbosity`` (ansible-core global state) but
     MUST restore it on exit. If this regresses, every script using the library
