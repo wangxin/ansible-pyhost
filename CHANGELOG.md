@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lists the style gotchas (reserved keyword names, attribute shadowing,
   deferred execution, and batch cleanup). No behavior change.
 
+### Fixed
+- Restore Jinja rendering of module arguments and evaluation of string
+  conditionals (`when`, `failed_when`, `changed_when`) on `ansible-core` 2.19+.
+
 ## [0.2.1] — 2026-12-05
 
 Compatibility release for newer ansible-core; no public API changes.

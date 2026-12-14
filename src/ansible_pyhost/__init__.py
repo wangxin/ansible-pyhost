@@ -38,6 +38,14 @@ from ansible.utils.display import Display
 from ansible.vars.hostvars import HostVars
 from ansible.vars.manager import VariableManager
 
+try:
+    from ansible.template import trust_as_template as _trust_as_template
+except ImportError:
+    # ansible-core < 2.19 has no trusted-template boundary (or trust_as_template
+    # API), so caller-supplied strings are already evaluated as templates.
+    def _trust_as_template(value: Any) -> Any:
+        return value
+
 display = Display()
 init_plugin_loader()
 
@@ -212,6 +220,33 @@ def _to_native_type(value: Any) -> Any:
         return value
 
 
+def _trust_template_strings(value: Any) -> Any:
+    """Recursively tag caller-supplied strings as trusted Ansible templates.
+
+    ansible-core 2.19 introduced a trusted-template boundary: strings are only
+    rendered (or evaluated as conditionals) when tagged as trusted. Values
+    passed through this library come from the Python caller, who is trusted by
+    construction. Tagging them preserves the pre-2.19 behavior in which module
+    arguments and string task directives were treated as templates. On older
+    ansible-core versions this is a no-op.
+
+    Args:
+        value: A string, or a container whose string values should be tagged.
+
+    Returns:
+        The value with every nested string tagged as a trusted template.
+    """
+    if isinstance(value, str):
+        return _trust_as_template(value)
+    if isinstance(value, dict):
+        return {key: _trust_template_strings(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_trust_template_strings(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_trust_template_strings(item) for item in value)
+    return value
+
+
 class UnsupportedAnsibleModule(AnsibleError):
     pass
 
@@ -352,6 +387,11 @@ class AnsibleHostsBase:
         "args": {"_raw_params": "uname -a"}}``. The older mapping form
         (``{"action": {"module": ..., "args": ...}}``) is deprecated by
         ansible-core and removed in 2.23.
+
+        Caller-supplied strings are tagged as trusted templates so Jinja
+        expressions in module arguments and string task directives (``when``,
+        ``failed_when``, ``changed_when``, ...) are still evaluated on
+        ansible-core 2.19+, which otherwise treats them as untrusted.
         """
 
         args = args or []
@@ -375,7 +415,9 @@ class AnsibleHostsBase:
         # versions we target (2.16+).
         task_data: dict = {"action": module_name}
         if kwargs:
-            task_data["args"] = kwargs
+            # Tag after joining ``args`` into ``_raw_params`` so the complete
+            # free-form command is treated as one trusted template.
+            task_data["args"] = _trust_template_strings(kwargs)
         # Intentional identity check (not truthy, not ==): only the literal bool
         # True opts in. `==` would wrongly accept 1/1.0 because `1 == True` is
         # True in Python; `is True` rejects every non-bool value.
@@ -385,7 +427,7 @@ class AnsibleHostsBase:
             task_data['ignore_errors'] = True
 
         if task_directives:
-            task_data.update(task_directives)
+            task_data.update(_trust_template_strings(task_directives))
 
         return task_data
 
