@@ -171,7 +171,7 @@ class _JsonResultsCallback(CallbackBase):
             msg = f"[{hostname}] => {json.dumps(res, indent=4, default=str)}"
         log_func(msg)
 
-    def _record(self, result, *, reachable, failed):
+    def _record(self, result, *, reachable, failed, skipped=None):
         hostname = self._get_host_name(result)
         module_name = self._get_module_name(result)
         self._results.setdefault(hostname, [])
@@ -180,6 +180,10 @@ class _JsonResultsCallback(CallbackBase):
         # _task_fields on ansible-core 2.19+); the prior json round-trip lost
         # or crashed on those.
         res.update(copy.deepcopy(self._get_result_data(result)))
+        if skipped is not None:
+            # ansible-core 2.19+ marks the ``skipped`` field NOT_CALLBACK, so it
+            # is absent from the callback payload even for a skipped task.
+            res["skipped"] = skipped
         if "invocation" in res and isinstance(res["invocation"], dict):
             res["invocation"]["module_name"] = module_name
         res["_task_fields"] = self._get_task_fields(result)
@@ -191,6 +195,9 @@ class _JsonResultsCallback(CallbackBase):
 
     def v2_runner_on_failed(self, result, *args, **kwargs):
         self._record(result, reachable=True, failed=True)
+
+    def v2_runner_on_skipped(self, result):
+        self._record(result, reachable=True, failed=False, skipped=True)
 
     def v2_runner_on_unreachable(self, result):
         self._record(result, reachable=False, failed=True)

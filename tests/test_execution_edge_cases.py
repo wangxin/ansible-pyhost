@@ -148,6 +148,61 @@ def test_unreachable_host_raises_without_ignore(unreachable_host):
 
 
 # ---------------------------------------------------------------------------
+# Skipped tasks (v2_runner_on_skipped)
+# ---------------------------------------------------------------------------
+
+
+def test_skipped_single_host_returns_result_instead_of_keyerror():
+    """A skipped task is still a result for the host.
+
+    Before the collector implemented ``v2_runner_on_skipped`` no entry was
+    recorded, so the single-host result lookup raised ``KeyError('localhost')``.
+    """
+    host = AnsibleLocalhost()
+    result = host.run_module(
+        "ansible.builtin.ping",
+        task_directives={"when": False},
+    )
+    assert isinstance(result, dict)
+    assert result.get("skipped") is True
+    assert result.get("reachable") is True
+    assert result.get("failed") is False
+
+
+def test_skipped_hosts_are_kept_in_group_results(multi_host_inventory):
+    """Hosts that skip a task must not silently vanish from the group dict.
+
+    Before the collector handled ``v2_runner_on_skipped`` an all-skipped group
+    returned ``{}``; the per-host skipped results were never recorded.
+    """
+    hosts = AnsibleHosts(inventory=multi_host_inventory, pattern="localpool")
+    results = hosts.run_module(
+        "ansible.builtin.command",
+        args=["echo hi"],
+        task_directives={"when": False},
+    )
+    assert isinstance(results, dict)
+    assert set(results) == {"node1", "node2"}
+    for hostname in ("node1", "node2"):
+        assert results[hostname].get("skipped") is True
+        assert results[hostname].get("reachable") is True
+        assert results[hostname].get("failed") is False
+
+
+def test_skipped_task_is_kept_in_batch_results():
+    """A skipped task in a batch must occupy its slot instead of disappearing."""
+    host = AnsibleLocalhost()
+    with host:
+        host.command("echo skipped", task_directives={"when": False})
+        host.command("echo ran")
+    results = host.results
+    assert isinstance(results, list)
+    assert len(results) == 2
+    assert results[0].get("skipped") is True
+    assert results[1].get("stdout", "").strip() == "ran"
+
+
+# ---------------------------------------------------------------------------
 # NoTasksError
 # ---------------------------------------------------------------------------
 
