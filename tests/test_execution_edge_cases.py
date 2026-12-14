@@ -148,6 +148,59 @@ def test_unreachable_host_raises_without_ignore(unreachable_host):
         unreachable_host.run_module("ansible.builtin.ping")
 
 
+@pytest.mark.parametrize(
+    "task_directives",
+    [
+        {"ignore_unreachable": True},
+        {"ignore_unreachable": True, "ignore_errors": True},
+    ],
+    ids=["ignore_unreachable", "ignore_unreachable_and_ignore_errors"],
+)
+def test_unreachable_host_ignore_unreachable_no_raise(unreachable_host, task_directives):
+    """ignore_unreachable suppresses the raise, like Ansible's strategy does.
+
+    The result still exposes the raw unreachable payload for inspection.
+    """
+    result = unreachable_host.run_module(
+        "ansible.builtin.ping",
+        task_directives=task_directives,
+    )
+    assert isinstance(result, dict)
+    assert result.get("reachable") is False
+    assert result.get("unreachable") is True
+
+
+def test_multi_host_ignore_unreachable_no_raise(tmp_path):
+    """The AnsibleHosts aggregation branch also honors ignore_unreachable."""
+    inv = tmp_path / "dead.ini"
+    inv.write_text(
+        "dead1 ansible_host=127.0.0.1 ansible_port=1 "
+        "ansible_connection=ssh ansible_user=nobody\n"
+        "dead2 ansible_host=127.0.0.1 ansible_port=2 "
+        "ansible_connection=ssh ansible_user=nobody\n"
+    )
+    hosts = AnsibleHosts(inventory=str(inv), pattern="all", options={"timeout": 2})
+    results = hosts.run_module(
+        "ansible.builtin.ping",
+        task_directives={"ignore_unreachable": True},
+    )
+    assert set(results) == {"dead1", "dead2"}
+    for result in results.values():
+        assert result.get("reachable") is False
+        assert result.get("unreachable") is True
+
+
+def test_ignore_unreachable_does_not_suppress_reachable_failure():
+    """A normal module failure must still raise despite ignore_unreachable."""
+    host = AnsibleLocalhost()
+    with pytest.raises(AnsibleModuleFailed):
+        host.run_module(
+            "ansible.builtin.command",
+            args=["false"],
+            task_directives={"ignore_unreachable": True},
+        )
+
+
 # ---------------------------------------------------------------------------
 # Skipped tasks (v2_runner_on_skipped)
 # ---------------------------------------------------------------------------
