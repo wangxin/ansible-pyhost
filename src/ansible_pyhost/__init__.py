@@ -196,6 +196,13 @@ class _JsonResultsCallback(CallbackBase):
         # _task_fields on ansible-core 2.19+); the prior json round-trip lost
         # or crashed on those.
         res.update(copy.deepcopy(self._get_result_data(result)))
+        # hostname/reachable/failed are owned by the library, not the module.
+        # A module returning keys with these names must not be able to spoof
+        # result identity, failure aggregation, or reachability. Re-apply them
+        # after merging the module data so they always win.
+        res["hostname"] = hostname
+        res["reachable"] = reachable
+        res["failed"] = failed
         if skipped is not None:
             # ansible-core 2.19+ marks the ``skipped`` field NOT_CALLBACK, so it
             # is absent from the callback payload even for a skipped task.

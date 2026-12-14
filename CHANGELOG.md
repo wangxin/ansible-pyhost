@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   2.16-2.18. Those versions keep the stdout callback in
   `TaskQueueManager._stdout_callback`, so it is now replaced with a no-op
   callback instead of relying on `_callback_plugins` eviction alone.
+- Module output can no longer overwrite the library-owned `hostname`, `reachable`, and `failed` result keys.
 
 ## [0.2.1] — 2026-12-05
 

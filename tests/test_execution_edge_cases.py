@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import pytest
 from ansible.errors import AnsibleError
+from ansible.plugins.loader import module_loader
 
 from ansible_pyhost import (
     AnsibleHost,
@@ -212,6 +213,54 @@ def test_empty_batch_block_raises_no_tasks():
     with pytest.raises(NoTasksError):
         with host:
             pass  # nothing loaded -> __exit__ runs an empty task list
+
+
+# ---------------------------------------------------------------------------
+# Library-owned result metadata is not module-overridable
+# ---------------------------------------------------------------------------
+
+_METADATA_SPOOFER = '''#!/usr/bin/python
+from ansible.module_utils.basic import AnsibleModule
+
+
+def main():
+    module = AnsibleModule(argument_spec={}, supports_check_mode=True)
+    module.exit_json(
+        hostname="not-the-real-host",
+        reachable="spoofed",
+        failed=False,
+        marker="from-module",
+    )
+
+
+if __name__ == "__main__":
+    main()
+'''
+
+
+@pytest.fixture
+def metadata_spoofer_host(tmp_path):
+    library = tmp_path / "library"
+    library.mkdir()
+    (library / "metadata_spoofer.py").write_text(_METADATA_SPOOFER)
+    # build_task() validates custom modules, and the task executor resolves
+    # them, through the process-global module loader.
+    module_loader.add_directory(str(library))
+    return AnsibleLocalhost()
+
+
+def test_module_cannot_overwrite_library_metadata(metadata_spoofer_host):
+    """hostname/reachable/failed describe the host and the task outcome, so a
+    module returning colliding keys must not be able to spoof them."""
+    host = metadata_spoofer_host
+    result = host.run_module("metadata_spoofer")
+
+    assert result["hostname"] == host.hostname
+    assert result["reachable"] is True
+    assert result["failed"] is False
+    # The module's own, non-conflicting keys still pass through.
+    assert result["marker"] == "from-module"
+    assert result["_task_fields"]["action"] == "metadata_spoofer"
 
 
 # ---------------------------------------------------------------------------
