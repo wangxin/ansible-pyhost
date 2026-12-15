@@ -29,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A non-numeric `ANSIBLE_PYHOST_VERBOSITY` (or legacy `ANSIBLE_HOST_VERBOSITY`)
   now raises a `ValueError` naming the variable instead of an
   `UnboundLocalError` from `_run`'s `finally` block.
+- Ansible no longer prints `host | SUCCESS => {...}` to stdout on ansible-core
+  2.16-2.18. Those versions keep the stdout callback in
+  `TaskQueueManager._stdout_callback`, so it is now replaced with a no-op
+  callback instead of relying on `_callback_plugins` eviction alone.
 
 ## [0.2.1] — 2026-12-05
 
