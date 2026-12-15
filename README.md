@@ -313,6 +313,9 @@ result = host.command("false", task_directives={"ignore_errors": True})
 assert result["failed"] is True
 ```
 
+An unreachable host raises the same exception; set `ignore_unreachable` to
+suppress it (the result keeps `reachable=False` and `unreachable=True`).
+
 ### More examples
 
 The test suite doubles as documentation:

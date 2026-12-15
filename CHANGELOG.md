@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `TaskQueueManager._stdout_callback`, so it is now replaced with a no-op
   callback instead of relying on `_callback_plugins` eviction alone.
 - Module output can no longer overwrite the library-owned `hostname`, `reachable`, and `failed` result keys.
+- `task_directives={"ignore_unreachable": True}` now suppresses
+  `AnsibleModuleFailed` for unreachable hosts, matching Ansible's own failure
+  semantics (issue #16).
 
 ## [0.2.1] — 2026-12-05
 

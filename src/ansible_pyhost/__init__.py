@@ -461,21 +461,35 @@ class AnsibleHostsBase:
 
         return task_data
 
+    @staticmethod
+    def _is_ignorable_failure(result):
+        """Return True when the result must not raise ``AnsibleModuleFailed``.
+
+        ``ignore_errors`` suppresses any failure. ``ignore_unreachable`` only
+        suppresses results for hosts Ansible could not reach; a failure on a
+        reachable host still raises even when that directive is set.
+        """
+        task_fields = result.get('_task_fields', {})
+        if task_fields.get('ignore_errors', False):
+            return True
+        return (
+            task_fields.get('ignore_unreachable', False)
+            and result.get('reachable') is False
+        )
+
     def _check_failed_results(self, results):
         failed_results = []
         if isinstance(self, AnsibleHost) or isinstance(self, AnsibleLocalhost):
             # Single host
             if isinstance(results, dict):
                 # Single task
-                if results.get('failed', False):
-                    if not results.get('_task_fields', {}).get('ignore_errors', False):
-                        failed_results.append(results)
+                if results.get('failed', False) and not self._is_ignorable_failure(results):
+                    failed_results.append(results)
             elif isinstance(results, list):
                 # Multiple tasks
                 for res in results:
-                    if res.get('failed', False):
-                        if not res.get('_task_fields', {}).get('ignore_errors', False):
-                            failed_results.append(res)
+                    if res.get('failed', False) and not self._is_ignorable_failure(res):
+                        failed_results.append(res)
         elif isinstance(self, AnsibleHosts):
             # Multiple hosts
             if isinstance(results, dict):
@@ -484,20 +498,18 @@ class AnsibleHostsBase:
                     host_results = results[hostname]
                     if isinstance(host_results, dict):
                         # Single task
-                        if host_results.get('failed', False):
-                            if not host_results.get('_task_fields', {}).get('ignore_errors', False):
-                                failed_results.append(host_results)
+                        if host_results.get('failed', False) and not self._is_ignorable_failure(host_results):
+                            failed_results.append(host_results)
                     elif isinstance(host_results, list):
                         # Multiple tasks
                         for res in host_results:
-                            if res.get('failed', False):
-                                if not res.get('_task_fields', {}).get('ignore_errors', False):
-                                    failed_results.append(res)
+                            if res.get('failed', False) and not self._is_ignorable_failure(res):
+                                failed_results.append(res)
 
         if failed_results:
             raise AnsibleModuleFailed(
                 f"Ansible module failed. If failure is expected, use `task_directives={{'ignore_errors': True}}` "
-                f"to avoid raising an exception. Details: "
+                f"(or `{{'ignore_unreachable': True}}` for an unreachable host) to avoid raising an exception. Details: "
                 f"{json.dumps(failed_results, indent=4, default=str)}"
             )
 
