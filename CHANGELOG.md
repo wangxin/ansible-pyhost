@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `pyproject.toml`'s package description now matches the README tagline, so the
+  PyPI summary and the project page agree. Metadata only; no code change.
+
 ## [0.2.2] — 2026-12-16
 
 ### Added
