@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] — 2026-12-16
+
 ### Changed
 - `pyproject.toml`'s package description now matches the README tagline, so the
   PyPI summary and the project page agree. Metadata only; no code change.
@@ -173,7 +175,8 @@ Initial alpha release.
 - ansible-core 2.16, 2.17, 2.18, 2.19, 2.20, 2.21
 - POSIX systems (Linux, macOS, WSL); not supported on native Windows.
 
-[Unreleased]: https://github.com/wangxin/ansible-pyhost/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/wangxin/ansible-pyhost/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/wangxin/ansible-pyhost/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/wangxin/ansible-pyhost/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/wangxin/ansible-pyhost/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/wangxin/ansible-pyhost/compare/v0.1.0...v0.2.0
