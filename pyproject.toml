@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ansible-pyhost"
-version = "0.2.2"
+version = "0.2.3"
 description = "Run Ansible modules from Python as methods on host objects and get plain dict results."
 readme = "README.md"
 requires-python = ">=3.10"
