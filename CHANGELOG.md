@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the context manager and explicit queue are equivalent deferred batches, and
   lists the style gotchas (reserved keyword names, attribute shadowing,
   deferred execution, and batch cleanup). No behavior change.
+- Reorganized README into a concise PyPI landing page (one-sentence pitch,
+  install, quickstart, feature bullets, docs links) and moved detailed usage
+  into `docs/` with absolute links so they work on PyPI. No behavior change.
 
 ### Fixed
 - Skipped tasks (`when: false`, an empty `loop`, ...) are now recorded by the

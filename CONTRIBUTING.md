@@ -70,6 +70,7 @@ CI runs Tier-1 across the full Python × `ansible-core` matrix, plus a dedicated
 - `src/ansible_pyhost/__init__.py` — the whole library, intentionally a single module.
 - `tests/` — Tier-1 tests (pytest, no external hosts).
 - `tests/ssh/` — Docker-based SSH target for the Tier-2 tests.
+- `docs/` — detailed user documentation linked from the README.
 - `shim/` — the deprecated `ansible-host` alias distribution (see below).
 
 ## Releasing
