@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "ansible-pyhost"
 version = "0.2.2"
-description = "Run Ansible modules from Python: typed host objects, in-process execution, structured dict results. No playbooks, no ansible-runner."
+description = "Run Ansible modules from Python as methods on host objects and get plain dict results."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
